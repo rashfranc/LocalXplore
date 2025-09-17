@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LocalXplore - Explore, Discover, and Connect</title>
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#2D6A4F',
+            secondary: '#40916C',
+            accent: '#74C69D',
+            light: '#D8F3DC',
+            dark: '#1B4332'
+          },
+          fontFamily: {
+            sans: ['Montserrat', 'sans-serif'],
+            heading: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Mapbox GL JS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css" rel="stylesheet">
+  <script src="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js"></script>
+  <!-- SortableJS for drag-drop functionality -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  
+  <style id="app-style">
+    body {
+      font-family: 'Montserrat', sans-serif;
+      color: #333;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    .page-section {
+      display: none;
+    }
+    
+    .active-section {
+      display: block;
+    }
+    
+    .hero-section {
+      height: 100vh;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      position: relative;
+    }
+    
+    .hero-overlay {
+      background: linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.6));
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+    
+    .nav-link {
+      position: relative;
+    }
+    
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background-color: #74C69D;
+      transition: width 0.3s;
+    }
+    
+    .nav-link.active::after,
+    .nav-link:hover::after {
+      width: 100%;
+    }
+    
+    .btn-primary {
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    
+    .loading-spinner {
+      display: none;
+    }
+    
+    .map-container {
+      height: 500px;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    
+    .emergency-button {
+      transition: all 0.2s ease;
+    }
+    
+    .emergency-button:hover {
+      transform: scale(1.03);
+    }
+    
+    .emergency-button:active {
+      transform: scale(0.98);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: #74C69D;
+      border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: #40916C;
+    }
+    
+    .itinerary-item {
+      cursor: grab;
+    }
+    
+    .itinerary-item:active {
+      cursor: grabbing;
+    }
+
+    /* Badge styles */
+    .badge {
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+    
+    .badge:hover {
+      transform: scale(1.05);
+    }
+
+    /* Language selector */
+    .lang-option {
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    
+    .lang-option:hover {
+      background-color: #D8F3DC;
+    }
+
+    /* Loading state pulse animation */
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 0.6;
+      }
+      50% {
+        opacity: 0.8;
+      }
+    }
+    
+    .loading-pulse {
+      animation: pulse 1.5s infinite;
+      background-color: #e2e8f0;
+    }
+    
+    .feedback-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      background-color: #40916C;
+      color: white;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      z-index: 9999;
+    }
+    
+    .feedback-toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <!-- Navigation -->
+  <nav class="bg-white shadow fixed w-full top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16">
+        <div class="flex">
+          <div class="flex-shrink-0 flex items-center">
+            <a href="javascript:void(0)" class="text-xl font-bold text-primary flex items-center" data-section="home">
+              <i class="fas fa-mountain text-2xl mr-2"></i>
+              LocalXplore
+            </a>
+          </div>
+        </div>
+        <div class="hidden md:ml-6 md:flex md:space-x-6">
+          <a href="javascript:void(0)" class="nav-link active inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-900" data-section="home">Home</a>
+          <a href="javascript:void(0)" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-700" data-section="about">About</a>
+          <a href="javascript:void(0)" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-700" data-section="wildlife-beach">Wildlife & Beach</a>
+          <a href="javascript:void(0)" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-700" data-section="local-explore">Local Explore</a>
+          <a href="javascript:void(0)" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-700" data-section="itinerary">Itinerary Planner</a>
+          <a href="javascript:void(0)" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-700" data-section="emergency">Emergency & Support</a>
+          <a href="javascript:void(0)" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-700" data-section="terms">Terms & Conditions</a>
+        </div>
+        <div class="flex items-center">
+          <button class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm">Sign In</button>
+        </div>
+        <div class="flex items-center md:hidden">
+          <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100">
+            <i class="fas fa-bars"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Mobile menu, show/hide based on menu state -->
+    <div id="mobile-menu" class="hidden md:hidden">
+      <div class="pt-2 pb-3 space-y-1">
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-primary bg-light" data-section="home">Home</a>
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-50" data-section="about">About</a>
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-50" data-section="wildlife-beach">Wildlife & Beach</a>
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-50" data-section="local-explore">Local Explore</a>
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-50" data-section="itinerary">Itinerary Planner</a>
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-50" data-section="emergency">Emergency & Support</a>
+        <a href="javascript:void(0)" class="nav-link block pl-3 pr-4 py-2 text-base font-medium text-gray-500 hover:bg-gray-50" data-section="terms">Terms & Conditions</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="pt-16 pb-20">
+    <!-- Home Page -->
+    <section id="home" class="page-section active-section">
+      <div class="hero-section bg-cover bg-center" style="background-image: url('https://cdn.pixabay.com/photo/2016/11/14/04/36/boy-1822614_1280.jpg');">
+        <div class="hero-overlay"></div>
+        <div class="relative h-full flex items-center justify-center">
+          <div class="text-center px-4">
+            <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-4 tracking-tight">Explore, Discover, and Connect</h1>
+            <p class="text-xl sm:text-2xl text-white mb-8 max-w-3xl mx-auto">Discover hidden gems and create unforgettable adventures with LocalXplore.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+              <button class="btn-primary bg-primary hover:bg-secondary text-white font-bold py-3 px-8 rounded-full text-lg shadow-lg">
+                Download App <i class="fas fa-arrow-down ml-2"></i>
+              </button>
+              <button class="btn-primary bg-white hover:bg-light text-primary font-bold py-3 px-8 rounded-full text-lg shadow-lg" data-section="itinerary">
+                Plan Your Trip <i class="fas fa-map-marked-alt ml-2"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Featured Destinations -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl font-bold text-gray-900 mb-4">Featured Destinations</h2>
+          <p class="text-xl text-gray-600 max-w-3xl mx-auto">Discover our handpicked selection of extraordinary places waiting to be explored.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <!-- Destination Card 1 -->
+          <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+            <div class="h-64 overflow-hidden">
+              <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2016/01/09/18/27/old-1130731_1280.jpg" alt="Cultural Heritage Site">
+            </div>
+            <div class="p-6">
+              <div class="flex items-center mb-2">
+                <span class="bg-accent/20 text-secondary text-xs font-semibold px-3 py-1 rounded-full">Cultural</span>
+                <div class="ml-auto flex text-yellow-500">
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star-half-alt"></i>
+                </div>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">Historic Old Town</h3>
+              <p class="text-gray-600 mb-4">Explore the charming streets and discover the rich history and architecture of this preserved cultural gem.</p>
+              <button class="text-primary font-medium flex items-center transition-colors hover:text-secondary">
+                Explore Now <i class="fas fa-arrow-right ml-2"></i>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Destination Card 2 -->
+          <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+            <div class="h-64 overflow-hidden">
+              <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2017/12/15/13/51/polynesia-3021072_1280.jpg" alt="Paradise Beach">
+            </div>
+            <div class="p-6">
+              <div class="flex items-center mb-2">
+                <span class="bg-blue-100 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">Beach</span>
+                <div class="ml-auto flex text-yellow-500">
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                </div>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">Paradise Lagoon</h3>
+              <p class="text-gray-600 mb-4">Crystal clear waters, pristine white sand, and breathtaking sunsets await at this perfect beach escape.</p>
+              <button class="text-primary font-medium flex items-center transition-colors hover:text-secondary">
+                Explore Now <i class="fas fa-arrow-right ml-2"></i>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Destination Card 3 -->
+          <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+            <div class="h-64 overflow-hidden">
+              <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2014/07/05/08/30/deer-384749_1280.jpg" alt="Wildlife Safari">
+            </div>
+            <div class="p-6">
+              <div class="flex items-center mb-2">
+                <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full">Wildlife</span>
+                <div class="ml-auto flex text-yellow-500">
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="fas fa-star"></i>
+                  <i class="far fa-star"></i>
+                </div>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">Wilderness Safari</h3>
+              <p class="text-gray-600 mb-4">Embark on an unforgettable journey to witness majestic wildlife in their natural habitat.</p>
+              <button class="text-primary font-medium flex items-center transition-colors hover:text-secondary">
+                Explore Now <i class="fas fa-arrow-right ml-2"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <div class="text-center mt-10">
+          <button class="btn-primary inline-flex items-center bg-primary hover:bg-secondary text-white font-bold py-2 px-6 rounded-lg shadow-md">
+            View All Destinations <i class="fas fa-chevron-right ml-2"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Features Section -->
+      <div class="bg-light py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Why Choose LocalXplore</h2>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Our platform is designed to make your travel experience seamless, enjoyable, and unforgettable.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- Feature 1 -->
+            <div class="bg-white rounded-xl p-6 shadow-md">
+              <div class="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-map-marked-alt text-primary text-xl"></i>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">Personalized Itineraries</h3>
+              <p class="text-gray-600">Create custom travel plans tailored to your preferences, interests, and schedule.</p>
+            </div>
+            
+            <!-- Feature 2 -->
+            <div class="bg-white rounded-xl p-6 shadow-md">
+              <div class="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-wifi-slash text-primary text-xl"></i>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">Offline Access</h3>
+              <p class="text-gray-600">Download maps and guides for seamless navigation, even without internet connection.</p>
+            </div>
+            
+            <!-- Feature 3 -->
+            <div class="bg-white rounded-xl p-6 shadow-md">
+              <div class="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-medal text-primary text-xl"></i>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">Challenges & Rewards</h3>
+              <p class="text-gray-600">Complete activities and earn badges while creating memorable experiences.</p>
+            </div>
+            
+            <!-- Feature 4 -->
+            <div class="bg-white rounded-xl p-6 shadow-md">
+              <div class="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-phone-alt text-primary text-xl"></i>
+              </div>
+              <h3 class="text-xl font-bold text-gray-900 mb-2">24/7 Support</h3>
+              <p class="text-gray-600">Travel with confidence knowing our support team is always just a click away.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Testimonials -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl font-bold text-gray-900 mb-4">What Our Explorers Say</h2>
+          <p class="text-xl text-gray-600 max-w-3xl mx-auto">Join thousands of satisfied travelers who have discovered the world with LocalXplore.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Testimonial 1 -->
+          <div class="bg-white rounded-xl p-6 shadow-md">
+            <div class="flex text-yellow-500 mb-4">
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+            </div>
+            <p class="text-gray-600 mb-6 italic">"LocalXplore transformed our family vacation into an adventure we'll never forget. The offline maps were a lifesaver in remote areas!"</p>
+            <div class="flex items-center">
+              <div class="w-12 h-12 bg-gray-200 rounded-full overflow-hidden">
+                <img src="https://cdn.pixabay.com/photo/2016/11/21/12/42/beard-1845166_1280.jpg" alt="User" class="w-full h-full object-cover">
+              </div>
+              <div class="ml-3">
+                <h4 class="font-medium text-gray-900">Michael Thompson</h4>
+                <p class="text-sm text-gray-500">Adventure Enthusiast</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Testimonial 2 -->
+          <div class="bg-white rounded-xl p-6 shadow-md">
+            <div class="flex text-yellow-500 mb-4">
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+            </div>
+            <p class="text-gray-600 mb-6 italic">"The local recommendations were spot on! I discovered hidden gems I would have never found on my own. The badge system made it fun too!"</p>
+            <div class="flex items-center">
+              <div class="w-12 h-12 bg-gray-200 rounded-full overflow-hidden">
+                <img src="https://cdn.pixabay.com/photo/2018/01/15/07/51/woman-3083383_1280.jpg" alt="User" class="w-full h-full object-cover">
+              </div>
+              <div class="ml-3">
+                <h4 class="font-medium text-gray-900">Sophia Martinez</h4>
+                <p class="text-sm text-gray-500">Solo Traveler</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Testimonial 3 -->
+          <div class="bg-white rounded-xl p-6 shadow-md">
+            <div class="flex text-yellow-500 mb-4">
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star"></i>
+              <i class="fas fa-star-half-alt"></i>
+            </div>
+            <p class="text-gray-600 mb-6 italic">"When we had an emergency during our trip, the support team responded instantly. Their help made a potentially stressful situation easy to handle."</p>
+            <div class="flex items-center">
+              <div class="w-12 h-12 bg-gray-200 rounded-full overflow-hidden">
+                <img src="https://cdn.pixabay.com/photo/2016/11/29/13/14/attractive-1869761_1280.jpg" alt="User" class="w-full h-full object-cover">
+              </div>
+              <div class="ml-3">
+                <h4 class="font-medium text-gray-900">Emma Johnson</h4>
+                <p class="text-sm text-gray-500">Family Traveler</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- CTA Section -->
+      <div class="bg-primary py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="lg:flex lg:items-center lg:justify-between">
+            <div class="lg:w-1/2">
+              <h2 class="text-3xl font-bold text-white mb-4">Ready to Start Your Adventure?</h2>
+              <p class="text-xl text-light mb-8">Download the LocalXplore app today and embark on your next unforgettable journey.</p>
+              <div class="flex flex-col sm:flex-row gap-4">
+                <button class="btn-primary bg-white text-primary hover:bg-light font-bold py-3 px-8 rounded-lg flex items-center justify-center">
+                  <i class="fab fa-apple text-xl mr-2"></i>
+                  <div>
+                    <div class="text-xs">Download on the</div>
+                    <div>App Store</div>
+                  </div>
+                </button>
+                <button class="btn-primary bg-white text-primary hover:bg-light font-bold py-3 px-8 rounded-lg flex items-center justify-center">
+                  <i class="fab fa-google-play text-xl mr-2"></i>
+                  <div>
+                    <div class="text-xs">Get it on</div>
+                    <div>Google Play</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+            <div class="mt-10 lg:mt-0 lg:w-1/2 flex justify-center">
+              <img src="https://cdn.pixabay.com/photo/2017/01/22/19/06/thunder-2000772_1280.jpg" alt="Mobile App" class="rounded-lg shadow-2xl max-w-xs">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- About Page -->
+    <section id="about" class="page-section">
+      <div class="bg-light py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">About LocalXplore</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Discover our story, mission, and how we're changing the way people explore the world.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <h2 class="text-3xl font-bold text-primary mb-6">Our Story</h2>
+              <p class="text-gray-600 mb-4">Founded in 2023, LocalXplore was born from a passion for authentic travel experiences and a desire to connect travelers with the heart and soul of destinations worldwide.</p>
+              <p class="text-gray-600 mb-4">Our founders, avid travelers themselves, recognized the need for a comprehensive platform that would not only help plan trips but also enhance the overall travel experience by providing access to local knowledge, off-the-beaten-path destinations, and emergency support.</p>
+              <p class="text-gray-600">Today, LocalXplore serves thousands of adventurers around the globe, continually evolving to meet the needs of modern travelers while staying true to our core mission of fostering meaningful connections between people and places.</p>
+            </div>
+            <div class="rounded-xl overflow-hidden shadow-xl">
+              <img src="https://cdn.pixabay.com/photo/2017/01/28/17/43/friends-2016260_1280.jpg" alt="Our Story" class="w-full h-full object-cover">
+            </div>
+          </div>
+          
+          <div class="my-20">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div class="order-2 lg:order-1 rounded-xl overflow-hidden shadow-xl">
+                <img src="https://cdn.pixabay.com/photo/2017/08/06/12/06/people-2591874_1280.jpg" alt="Our Mission" class="w-full h-full object-cover">
+              </div>
+              <div class="order-1 lg:order-2">
+                <h2 class="text-3xl font-bold text-primary mb-6">Our Mission</h2>
+                <p class="text-gray-600 mb-4">At LocalXplore, our mission is to empower travelers to discover the world authentically, responsibly, and safely. We believe that travel has the power to transform lives, broaden perspectives, and foster global understanding.</p>
+                <p class="text-gray-600 mb-4">We strive to:</p>
+                <ul class="list-disc pl-5 space-y-2 text-gray-600">
+                  <li>Connect travelers with authentic local experiences</li>
+                  <li>Promote sustainable and responsible tourism</li>
+                  <li>Ensure safety and support for all our users</li>
+                  <li>Preserve and celebrate cultural heritage and natural wonders</li>
+                  <li>Build a community of passionate explorers who share knowledge and inspiration</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
+          <div class="my-20">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div>
+                <h2 class="text-3xl font-bold text-primary mb-6">Our Vision</h2>
+                <p class="text-gray-600 mb-4">We envision a world where travel transcends mere sightseeing to become a profound means of connection, understanding, and personal growth.</p>
+                <p class="text-gray-600 mb-4">LocalXplore aims to be the leading platform that facilitates meaningful travel experiences, where technology enhances rather than replaces human connection, and where every journey contributes positively to both travelers and destinations.</p>
+                <p class="text-gray-600">Through innovation, community building, and a deep commitment to responsible travel, we're working toward a future where exploration is accessible, enriching, and sustainable for generations to come.</p>
+              </div>
+              <div class="rounded-xl overflow-hidden shadow-xl">
+                <img src="https://cdn.pixabay.com/photo/2016/11/22/19/25/adult-1850181_1280.jpg" alt="Our Vision" class="w-full h-full object-cover">
+              </div>
+            </div>
+          </div>
+          
+          <!-- Community Impact -->
+          <div class="my-20">
+            <h2 class="text-3xl font-bold text-gray-900 text-center mb-12">Our Community Impact</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div class="bg-white rounded-xl p-6 shadow-md">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-6 mx-auto">
+                  <i class="fas fa-hand-holding-heart text-green-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Supporting Local Communities</h3>
+                <p class="text-gray-600 text-center">We partner with local businesses, guides, and artisans to ensure tourism benefits those who call our featured destinations home.</p>
+              </div>
+              
+              <div class="bg-white rounded-xl p-6 shadow-md">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-6 mx-auto">
+                  <i class="fas fa-leaf text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Environmental Conservation</h3>
+                <p class="text-gray-600 text-center">Through our "Explore Responsibly" initiative, we support conservation efforts and promote sustainable tourism practices.</p>
+              </div>
+              
+              <div class="bg-white rounded-xl p-6 shadow-md">
+                <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-6 mx-auto">
+                  <i class="fas fa-book-open text-purple-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3 text-center">Cultural Preservation</h3>
+                <p class="text-gray-600 text-center">We work to document, celebrate, and protect cultural heritage through educational content and community partnerships.</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Team Section -->
+          <div class="my-20">
+            <h2 class="text-3xl font-bold text-gray-900 text-center mb-12">Meet Our Team</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              <!-- Team Member 1 -->
+              <div class="bg-white rounded-xl overflow-hidden shadow-md">
+                <div class="h-64 overflow-hidden">
+                  <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2017/08/01/01/33/beanie-2562646_1280.jpg" alt="Team Member">
+                </div>
+                <div class="p-6 text-center">
+                  <h3 class="text-xl font-bold text-gray-900 mb-1">Alex Rivera</h3>
+                  <p class="text-gray-500 mb-3">Founder & CEO</p>
+                  <div class="flex justify-center space-x-3">
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-linkedin"></i></a>
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-twitter"></i></a>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Team Member 2 -->
+              <div class="bg-white rounded-xl overflow-hidden shadow-md">
+                <div class="h-64 overflow-hidden">
+                  <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2019/11/03/20/11/portrait-4599553_1280.jpg" alt="Team Member">
+                </div>
+                <div class="p-6 text-center">
+                  <h3 class="text-xl font-bold text-gray-900 mb-1">Maya Chen</h3>
+                  <p class="text-gray-500 mb-3">CTO</p>
+                  <div class="flex justify-center space-x-3">
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-linkedin"></i></a>
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-github"></i></a>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Team Member 3 -->
+              <div class="bg-white rounded-xl overflow-hidden shadow-md">
+                <div class="h-64 overflow-hidden">
+                  <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2016/11/29/09/38/adult-1868750_1280.jpg" alt="Team Member">
+                </div>
+                <div class="p-6 text-center">
+                  <h3 class="text-xl font-bold text-gray-900 mb-1">David Kim</h3>
+                  <p class="text-gray-500 mb-3">Head of Partnerships</p>
+                  <div class="flex justify-center space-x-3">
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-linkedin"></i></a>
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-instagram"></i></a>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Team Member 4 -->
+              <div class="bg-white rounded-xl overflow-hidden shadow-md">
+                <div class="h-64 overflow-hidden">
+                  <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2018/01/13/19/39/fashion-3080644_1280.jpg" alt="Team Member">
+                </div>
+                <div class="p-6 text-center">
+                  <h3 class="text-xl font-bold text-gray-900 mb-1">Sarah Johnson</h3>
+                  <p class="text-gray-500 mb-3">Head of Experience</p>
+                  <div class="flex justify-center space-x-3">
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-linkedin"></i></a>
+                    <a href="javascript:void(0)" class="text-gray-400 hover:text-primary"><i class="fab fa-twitter"></i></a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Join Us CTA -->
+          <div class="bg-primary rounded-2xl p-10 text-center shadow-xl">
+            <h2 class="text-3xl font-bold text-white mb-4">Join Our Community</h2>
+            <p class="text-xl text-light mb-8 max-w-2xl mx-auto">Become part of the LocalXplore family and start discovering the world in a more meaningful way.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+              <button class="btn-primary bg-white text-primary hover:bg-light font-bold py-3 px-8 rounded-lg shadow-md">
+                Sign Up Now
+              </button>
+              <button class="btn-primary bg-transparent border-2 border-white text-white hover:bg-white/10 font-bold py-3 px-8 rounded-lg shadow-md">
+                Learn More
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Wildlife & Beach Page -->
+    <section id="wildlife-beach" class="page-section">
+      <div class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Wildlife & Beach Explorations</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Discover breathtaking natural wonders, wildlife encounters, and pristine beaches around the world.</p>
+          </div>
+          
+          <!-- Filter Bar -->
+          <div class="bg-white rounded-xl shadow-md p-4 mb-8">
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="flex-1 min-w-[200px]">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Activity Type</label>
+                <select class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                  <option value="">All Activities</option>
+                  <option value="safari">Wildlife Safari</option>
+                  <option value="hiking">Hiking</option>
+                  <option value="birdwatching">Birdwatching</option>
+                  <option value="snorkeling">Snorkeling</option>
+                  <option value="swimming">Swimming</option>
+                  <option value="surfing">Surfing</option>
+                </select>
+              </div>
+              
+              <div class="flex-1 min-w-[200px]">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Difficulty Level</label>
+                <select class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                  <option value="">All Levels</option>
+                  <option value="easy">Easy</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="challenging">Challenging</option>
+                  <option value="extreme">Extreme</option>
+                </select>
+              </div>
+              
+              <div class="flex-1 min-w-[200px]">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Accessibility</label>
+                <select class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                  <option value="">All Options</option>
+                  <option value="family-friendly">Family-friendly</option>
+                  <option value="wheelchair">Wheelchair Accessible</option>
+                  <option value="pet-friendly">Pet-friendly</option>
+                </select>
+              </div>
+              
+              <div class="flex items-end">
+                <button class="bg-primary hover:bg-secondary text-white font-bold py-2 px-6 rounded-lg">Apply Filters</button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Featured Sections Tabs -->
+          <div class="mb-8">
+            <div class="flex overflow-x-auto space-x-4 pb-2">
+              <button class="py-2 px-4 text-sm font-medium rounded-lg bg-primary text-white">All</button>
+              <button class="py-2 px-4 text-sm font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Wildlife Parks</button>
+              <button class="py-2 px-4 text-sm font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Nature Reserves</button>
+              <button class="py-2 px-4 text-sm font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Beaches</button>
+              <button class="py-2 px-4 text-sm font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Marine Life</button>
+              <button class="py-2 px-4 text-sm font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Bird Sanctuaries</button>
+            </div>
+          </div>
+          
+          <!-- Destinations Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Destination Card 1 -->
+            <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+              <div class="h-64 overflow-hidden">
+                <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2018/01/14/23/12/nature-3082832_1280.jpg" alt="Safari Adventure">
+              </div>
+              <div class="p-6">
+                <div class="flex items-center mb-2">
+                  <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full">Wildlife</span>
+                  <span class="bg-yellow-100 text-yellow-600 text-xs font-semibold px-3 py-1 rounded-full ml-2">Moderate</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Serengeti Wildlife Safari</h3>
+                <p class="text-gray-600 mb-4">Experience the majestic wildlife of the African savanna on this guided safari adventure. Witness the great migration and spot the Big Five.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-primary mr-1"></i>
+                    <span class="text-sm text-gray-500">Tanzania</span>
+                  </div>
+                  <button class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg">
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Destination Card 2 -->
+            <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+              <div class="h-64 overflow-hidden">
+                <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2017/03/27/14/49/beach-2179183_1280.jpg" alt="Tropical Beach">
+              </div>
+              <div class="p-6">
+                <div class="flex items-center mb-2">
+                  <span class="bg-blue-100 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">Beach</span>
+                  <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full ml-2">Easy</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Maldives Paradise Beach</h3>
+                <p class="text-gray-600 mb-4">Relax on powdery white sand beaches and swim in crystal clear turquoise waters. Perfect for snorkeling and underwater photography.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-primary mr-1"></i>
+                    <span class="text-sm text-gray-500">Maldives</span>
+                  </div>
+                  <button class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg">
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Destination Card 3 -->
+            <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+              <div class="h-64 overflow-hidden">
+                <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2019/08/19/07/45/corals-4415785_1280.jpg" alt="Coral Reef">
+              </div>
+              <div class="p-6">
+                <div class="flex items-center mb-2">
+                  <span class="bg-blue-100 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">Marine</span>
+                  <span class="bg-yellow-100 text-yellow-600 text-xs font-semibold px-3 py-1 rounded-full ml-2">Moderate</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Great Barrier Reef Exploration</h3>
+                <p class="text-gray-600 mb-4">Dive into the world's largest coral reef system and discover a vibrant underwater ecosystem teeming with marine life.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-primary mr-1"></i>
+                    <span class="text-sm text-gray-500">Australia</span>
+                  </div>
+                  <button class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg">
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Destination Card 4 -->
+            <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+              <div class="h-64 overflow-hidden">
+                <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2019/08/02/15/45/birds-4379681_1280.jpg" alt="Bird Sanctuary">
+              </div>
+              <div class="p-6">
+                <div class="flex items-center mb-2">
+                  <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full">Wildlife</span>
+                  <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full ml-2">Easy</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Bharatpur Bird Sanctuary</h3>
+                <p class="text-gray-600 mb-4">Explore one of the world's finest bird parks with over 230 species of birds. A paradise for birdwatchers and photographers.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-primary mr-1"></i>
+                    <span class="text-sm text-gray-500">India</span>
+                  </div>
+                  <button class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg">
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Destination Card 5 -->
+            <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+              <div class="h-64 overflow-hidden">
+                <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2016/11/08/05/15/asia-1807541_1280.jpg" alt="Mountain Trail">
+              </div>
+              <div class="p-6">
+                <div class="flex items-center mb-2">
+                  <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full">Nature</span>
+                  <span class="bg-red-100 text-red-600 text-xs font-semibold px-3 py-1 rounded-full ml-2">Challenging</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Banff National Park</h3>
+                <p class="text-gray-600 mb-4">Hike through stunning mountain landscapes, ancient glaciers, and alpine meadows with opportunities to spot local wildlife.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-primary mr-1"></i>
+                    <span class="text-sm text-gray-500">Canada</span>
+                  </div>
+                  <button class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg">
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Destination Card 6 -->
+            <div class="card bg-white rounded-xl overflow-hidden shadow-lg">
+              <div class="h-64 overflow-hidden">
+                <img class="w-full h-full object-cover" src="https://cdn.pixabay.com/photo/2017/01/20/00/30/maldives-1993704_1280.jpg" alt="Beach Resort">
+              </div>
+              <div class="p-6">
+                <div class="flex items-center mb-2">
+                  <span class="bg-blue-100 text-blue-600 text-xs font-semibold px-3 py-1 rounded-full">Beach</span>
+                  <span class="bg-green-100 text-green-600 text-xs font-semibold px-3 py-1 rounded-full ml-2">Easy</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Bora Bora Lagoon</h3>
+                <p class="text-gray-600 mb-4">Experience paradise on Earth with overwater bungalows, pristine beaches, and vibrant marine life in crystal clear waters.</p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-primary mr-1"></i>
+                    <span class="text-sm text-gray-500">French Polynesia</span>
+                  </div>
+                  <button class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg">
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Pagination -->
+          <div class="mt-10 flex justify-center">
+            <nav class="inline-flex rounded-md shadow">
+              <a href="javascript:void(0)" class="py-2 px-4 bg-white border border-gray-300 rounded-l-md text-gray-500 hover:bg-gray-50">
+                <i class="fas fa-chevron-left"></i>
+              </a>
+              <a href="javascript:void(0)" class="py-2 px-4 bg-primary border border-primary text-white">1</a>
+              <a href="javascript:void(0)" class="py-2 px-4 bg-white border border-gray-300 text-gray-500 hover:bg-gray-50">2</a>
+              <a href="javascript:void(0)" class="py-2 px-4 bg-white border border-gray-300 text-gray-500 hover:bg-gray-50">3</a>
+              <a href="javascript:void(0)" class="py-2 px-4 bg-white border border-gray-300 text-gray-500 hover:bg-gray-50">...</a>
+              <a href="javascript:void(0)" class="py-2 px-4 bg-white border border-gray-300 text-gray-500 hover:bg-gray-50">10</a>
+              <a href="javascript:void(0)" class="py-2 px-4 bg-white border border-gray-300 rounded-r-md text-gray-500 hover:bg-gray-50">
+                <i class="fas fa-chevron-right"></i>
+              </a>
+            </nav>
+          </div>
+          
+          <!-- Newsletter -->
+          <div class="bg-light rounded-xl shadow-md p-8 mt-16">
+            <div class="text-center">
+              <h3 class="text-2xl font-bold text-gray-900 mb-4">Get Wildlife & Beach Updates</h3>
+              <p class="text-gray-600 mb-6">Subscribe to our newsletter for the latest wildlife sightings, beach conditions, and exclusive travel deals.</p>
+              <div class="flex flex-col sm:flex-row max-w-lg mx-auto gap-3">
+                <input type="email" placeholder="Enter your email" class="flex-1 border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary">
+                <button class="bg-primary hover:bg-secondary text-white font-bold py-3 px-6 rounded-lg">Subscribe</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Local Explore Page -->
+    <section id="local-explore" class="page-section">
+      <div class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Local Explore</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Discover nearby hidden gems, cultural sites, local cuisine, and authentic experiences.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Sidebar - Map -->
+            <div class="lg:col-span-2">
+              <div class="bg-white p-4 rounded-xl shadow-md mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                  <div class="flex-1">
+                    <input type="text" placeholder="Search for locations..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                  </div>
+                  <div class="flex items-center">
+                    <div class="mr-4">
+                      <label class="text-sm font-medium text-gray-700 mr-2">Radius:</label>
+                      <select class="border border-gray-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option>1 km</option>
+                        <option>5 km</option>
+                        <option selected>10 km</option>
+                        <option>20 km</option>
+                        <option>50 km</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center">
+                      <label class="text-sm font-medium text-gray-700 mr-2">Mode:</label>
+                      <div class="relative inline-block w-12 align-middle select-none">
+                        <input type="checkbox" id="toggle-map-mode" class="sr-only toggle-checkbox">
+                        <label for="toggle-map-mode" class="block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer">
+                          <span class="block h-6 w-6 rounded-full bg-white transform transition-transform"></span>
+                        </label>
+                      </div>
+                      <span class="ml-2 text-sm text-gray-700">Offline</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Map Container -->
+                <div id="map" class="map-container"></div>
+                
+                <div class="flex flex-wrap gap-2 mt-4">
+                  <button class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-utensils mr-1"></i> Restaurants
+                  </button>
+                  <button class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-landmark mr-1"></i> Attractions
+                  </button>
+                  <button class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-hotel mr-1"></i> Hotels
+                  </button>
+                  <button class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-shopping-bag mr-1"></i> Shopping
+                  </button>
+                  <button class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-coffee mr-1"></i> Cafés
+                  </button>
+                  <button class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-tree mr-1"></i> Parks
+                  </button>
+                  <button class="bg-primary/10 hover:bg-primary/20 text-primary text-sm font-medium py-1 px-3 rounded-full">
+                    <i class="fas fa-gem mr-1"></i> Hidden Gems
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Current Events Section -->
+              <div class="bg-white p-6 rounded-xl shadow-md mb-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Current Events</h2>
+                <div class="space-y-4">
+                  <!-- Event Card 1 -->
+                  <div class="flex gap-4 p-4 border border-gray-100 rounded-lg hover:border-primary/50 transition">
+                    <div class="w-16 h-16 bg-primary/10 rounded-lg flex flex-col items-center justify-center text-primary">
+                      <span class="text-xl font-bold">15</span>
+                      <span class="text-xs uppercase">June</span>
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="text-lg font-bold text-gray-900">Local Food Festival</h3>
+                      <div class="flex items-center text-gray-500 text-sm mt-1">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        <span>Central Park, 2.5 km away</span>
+                      </div>
+                      <div class="flex items-center text-gray-500 text-sm mt-1">
+                        <i class="fas fa-clock mr-1"></i>
+                        <span>10:00 AM - 8:00 PM</span>
+                      </div>
+                    </div>
+                    <div>
+                      <button class="text-primary hover:text-secondary">
+                        <i class="fas fa-map-marked-alt text-xl"></i>
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Event Card 2 -->
+                  <div class="flex gap-4 p-4 border border-gray-100 rounded-lg hover:border-primary/50 transition">
+                    <div class="w-16 h-16 bg-primary/10 rounded-lg flex flex-col items-center justify-center text-primary">
+                      <span class="text-xl font-bold">17</span>
+                      <span class="text-xs uppercase">June</span>
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="text-lg font-bold text-gray-900">Artisan Market</h3>
+                      <div class="flex items-center text-gray-500 text-sm mt-1">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        <span>Riverside Plaza, 1.8 km away</span>
+                      </div>
+                      <div class="flex items-center text-gray-500 text-sm mt-1">
+                        <i class="fas fa-clock mr-1"></i>
+                        <span>9:00 AM - 6:00 PM</span>
+                      </div>
+                    </div>
+                    <div>
+                      <button class="text-primary hover:text-secondary">
+                        <i class="fas fa-map-marked-alt text-xl"></i>
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Event Card 3 -->
+                  <div class="flex gap-4 p-4 border border-gray-100 rounded-lg hover:border-primary/50 transition">
+                    <div class="w-16 h-16 bg-primary/10 rounded-lg flex flex-col items-center justify-center text-primary">
+                      <span class="text-xl font-bold">20</span>
+                      <span class="text-xs uppercase">June</span>
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="text-lg font-bold text-gray-900">Cultural Dance Performance</h3>
+                      <div class="flex items-center text-gray-500 text-sm mt-1">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        <span>Community Theater, 3.2 km away</span>
+                      </div>
+                      <div class="flex items-center text-gray-500 text-sm mt-1">
+                        <i class="fas fa-clock mr-1"></i>
+                        <span>7:00 PM - 9:00 PM</span>
+                      </div>
+                    </div>
+                    <div>
+                      <button class="text-primary hover:text-secondary">
+                        <i class="fas fa-map-marked-alt text-xl"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-center mt-4">
+                  <button class="text-primary hover:text-secondary font-medium">View All Events</button>
+                </div>
+              </div>
+              
+              <!-- Local Guides Section -->
+              <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Local Guides</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  <!-- Guide Card 1 -->
+                  <div class="border border-gray-100 rounded-lg p-4 hover:border-primary/50 transition">
+                    <div class="flex items-center mb-4">
+                      <div class="w-12 h-12 rounded-full overflow-hidden mr-3">
+                        <img src="https://cdn.pixabay.com/photo/2016/11/18/19/07/happy-1836445_1280.jpg" alt="Local Guide" class="w-full h-full object-cover">
+                      </div>
+                      <div>
+                        <h3 class="font-bold text-gray-900">Maria Rodriguez</h3>
+                        <div class="flex text-yellow-500 text-xs">
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <span class="text-gray-500 ml-1">(48)</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-3">Food expert with 10+ years experience showcasing authentic local cuisine.</p>
+                    <div class="flex flex-wrap gap-1 mb-3">
+                      <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Food Tours</span>
+                      <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Cooking Classes</span>
+                    </div>
+                    <button class="w-full bg-primary hover:bg-secondary text-white text-sm font-medium py-2 rounded-lg">Contact Guide</button>
+                  </div>
+                  
+                  <!-- Guide Card 2 -->
+                  <div class="border border-gray-100 rounded-lg p-4 hover:border-primary/50 transition">
+                    <div class="flex items-center mb-4">
+                      <div class="w-12 h-12 rounded-full overflow-hidden mr-3">
+                        <img src="https://cdn.pixabay.com/photo/2016/11/21/12/42/beard-1845166_1280.jpg" alt="Local Guide" class="w-full h-full object-cover">
+                      </div>
+                      <div>
+                        <h3 class="font-bold text-gray-900">John Kim</h3>
+                        <div class="flex text-yellow-500 text-xs">
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star-half-alt"></i>
+                          <span class="text-gray-500 ml-1">(36)</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-3">History buff specializing in architecture and hidden historical sites.</p>
+                    <div class="flex flex-wrap gap-1 mb-3">
+                      <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Walking Tours</span>
+                      <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">History</span>
+                    </div>
+                    <button class="w-full bg-primary hover:bg-secondary text-white text-sm font-medium py-2 rounded-lg">Contact Guide</button>
+                  </div>
+                  
+                  <!-- Guide Card 3 -->
+                  <div class="border border-gray-100 rounded-lg p-4 hover:border-primary/50 transition">
+                    <div class="flex items-center mb-4">
+                      <div class="w-12 h-12 rounded-full overflow-hidden mr-3">
+                        <img src="https://cdn.pixabay.com/photo/2018/03/06/22/57/portrait-3204843_1280.jpg" alt="Local Guide" class="w-full h-full object-cover">
+                      </div>
+                      <div>
+                        <h3 class="font-bold text-gray-900">Aisha Patel</h3>
+                        <div class="flex text-yellow-500 text-xs">
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <i class="fas fa-star"></i>
+                          <span class="text-gray-500 ml-1">(62)</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-3">Adventure guide with expertise in local nature trails and outdoor activities.</p>
+                    <div class="flex flex-wrap gap-1 mb-3">
+                      <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Hiking</span>
+                      <span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Nature</span>
+                    </div>
+                    <button class="w-full bg-primary hover:bg-secondary text-white text-sm font-medium py-2 rounded-lg">Contact Guide</button>
+                  </div>
+                </div>
+                <div class="text-center mt-4">
+                  <button class="text-primary hover:text-secondary font-medium">Browse All Guides</button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Right Sidebar - Nearby Attractions List -->
+            <div>
+              <div class="bg-white rounded-xl shadow-md p-4 sticky top-24">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Nearby Attractions</h2>
+                
+                <div class="mb-4">
+                  <input type="text" placeholder="Filter attractions..." class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                
+                <!-- Scrollable list of attractions -->
+                <div class="overflow-y-auto max-h-[600px] pr-2">
+                  <!-- Attraction Item 1 -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2015/03/26/09/41/restaurant-690569_1280.jpg" alt="Restaurant" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Ocean View Restaurant</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                        <span class="text-gray-500 ml-1">(234)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>0.8 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 2 -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2016/09/02/22/58/museum-1640226_1280.jpg" alt="Museum" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Modern Art Museum</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="far fa-star"></i>
+                        <span class="text-gray-500 ml-1">(186)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>1.2 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 3 - Hidden Gem -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2 bg-primary/5">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden relative">
+                      <img src="https://cdn.pixabay.com/photo/2018/06/28/15/23/secret-passage-3504586_1280.jpg" alt="Hidden Garden" class="w-full h-full object-cover">
+                      <div class="absolute top-0 right-0 bg-primary text-white text-xs p-1 rounded-bl-lg">
+                        <i class="fas fa-gem"></i>
+                      </div>
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Secret Garden Café</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <span class="text-gray-500 ml-1">(54)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>1.5 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 4 -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2020/01/21/11/39/running-4782722_1280.jpg" alt="Park" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Riverside Park</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                        <span class="text-gray-500 ml-1">(312)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>1.7 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 5 -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2016/11/18/22/21/architecture-1837150_1280.jpg" alt="Historical Site" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Historic Clock Tower</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="far fa-star"></i>
+                        <span class="text-gray-500 ml-1">(205)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>2.1 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 6 -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2019/11/14/03/22/shopping-4625058_1280.jpg" alt="Shopping" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Artisan Market</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star-half-alt"></i>
+                        <i class="far fa-star"></i>
+                        <span class="text-gray-500 ml-1">(142)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>2.3 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 7 - Hidden Gem -->
+                  <div class="flex gap-3 p-3 border-b border-gray-100 hover:bg-gray-50 rounded-lg cursor-pointer mb-2 bg-primary/5">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden relative">
+                      <img src="https://cdn.pixabay.com/photo/2020/06/08/20/58/water-5276407_1280.jpg" alt="Waterfall" class="w-full h-full object-cover">
+                      <div class="absolute top-0 right-0 bg-primary text-white text-xs p-1 rounded-bl-lg">
+                        <i class="fas fa-gem"></i>
+                      </div>
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Hidden Waterfall</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <span class="text-gray-500 ml-1">(32)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>3.5 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Attraction Item 8 -->
+                  <div class="flex gap-3 p-3 hover:bg-gray-50 rounded-lg cursor-pointer">
+                    <div class="w-16 h-16 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2015/07/02/10/29/cafe-828885_1280.jpg" alt="Cafe" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1">
+                      <h3 class="font-bold text-gray-900">Vintage Café</h3>
+                      <div class="flex text-yellow-500 text-xs mb-1">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="far fa-star"></i>
+                        <span class="text-gray-500 ml-1">(178)</span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center text-gray-500 text-xs">
+                          <i class="fas fa-map-marker-alt mr-1"></i>
+                          <span>3.8 km away</span>
+                        </div>
+                        <button class="text-primary hover:text-secondary text-xs font-medium">View on Map</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="mt-4">
+                  <button class="w-full bg-primary hover:bg-secondary text-white font-medium py-2 rounded-lg">
+                    Save to My Favorites
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Itinerary Planner Page -->
+    <section id="itinerary" class="page-section">
+      <div class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Itinerary Planner</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Create your perfect travel plan with our easy-to-use itinerary builder. Add stops, reorder activities, and save for offline access.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column - Trip Details -->
+            <div>
+              <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Trip Details</h2>
+                <form id="trip-form">
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="trip-name">Trip Name</label>
+                    <input id="trip-name" type="text" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Summer Adventure 2025">
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="trip-destination">Destination</label>
+                    <input id="trip-destination" type="text" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Thailand">
+                  </div>
+                  
+                  <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label class="block text-gray-700 text-sm font-medium mb-2" for="trip-start">Start Date</label>
+                      <input id="trip-start" type="date" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                      <label class="block text-gray-700 text-sm font-medium mb-2" for="trip-end">End Date</label>
+                      <input id="trip-end" type="date" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="trip-notes">Trip Notes</label>
+                    <textarea id="trip-notes" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary" rows="3" placeholder="Any special requirements or notes for this trip..."></textarea>
+                  </div>
+                </form>
+              </div>
+              
+              <!-- Add Stop Form -->
+              <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Add Stop</h2>
+                <form id="add-stop-form">
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="stop-title">Title</label>
+                    <input id="stop-title" type="text" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Beach Day at Maya Bay">
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="stop-location">Location</label>
+                    <input id="stop-location" type="text" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Maya Bay, Phi Phi Islands">
+                  </div>
+                  
+                  <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label class="block text-gray-700 text-sm font-medium mb-2" for="stop-date">Date</label>
+                      <input id="stop-date" type="date" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                      <label class="block text-gray-700 text-sm font-medium mb-2" for="stop-time">Time</label>
+                      <input id="stop-time" type="time" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="stop-type">Type</label>
+                    <select id="stop-type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                      <option value="attraction">Attraction</option>
+                      <option value="activity">Activity</option>
+                      <option value="restaurant">Restaurant</option>
+                      <option value="accommodation">Accommodation</option>
+                      <option value="transport">Transportation</option>
+                    </select>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="stop-notes">Notes</label>
+                    <textarea id="stop-notes" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary" rows="3" placeholder="Bring sunscreen, water, and snorkeling gear..."></textarea>
+                  </div>
+                  
+                  <button id="add-stop-button" type="button" class="w-full bg-primary hover:bg-secondary text-white font-bold py-3 px-6 rounded-lg shadow-md">
+                    Add to Itinerary
+                  </button>
+                </form>
+              </div>
+            </div>
+            
+            <!-- Middle Column - Itinerary Preview -->
+            <div class="lg:col-span-2">
+              <div class="bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-center justify-between mb-6">
+                  <h2 class="text-2xl font-bold text-gray-900">Your Itinerary</h2>
+                  <div class="flex items-center">
+                    <span class="text-sm text-gray-600 mr-2">Drag to reorder</span>
+                    <i class="fas fa-arrows-alt text-gray-600"></i>
+                  </div>
+                </div>
+                
+                <!-- Itinerary List - Sortable -->
+                <div id="itinerary-list" class="space-y-3 min-h-[200px]">
+                  <!-- Item 1 -->
+                  <div class="itinerary-item bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+                    <div class="flex items-center">
+                      <div class="mr-3 bg-primary/10 text-primary rounded-lg w-12 h-12 flex flex-col items-center justify-center">
+                        <span class="text-xs font-medium">JUN</span>
+                        <span class="text-sm font-bold">15</span>
+                      </div>
+                      <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                          <h3 class="font-bold text-gray-900">Check-in at Beach Resort</h3>
+                          <span class="bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded-full">Accommodation</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mt-1">Sunrise Beach Resort, Koh Phangan</p>
+                      </div>
+                      <div class="ml-4 flex items-center">
+                        <span class="text-gray-500 text-sm mr-3">14:00</span>
+                        <button class="text-gray-400 hover:text-red-500 mr-2">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="text-gray-400 hover:text-primary">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Item 2 -->
+                  <div class="itinerary-item bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+                    <div class="flex items-center">
+                      <div class="mr-3 bg-primary/10 text-primary rounded-lg w-12 h-12 flex flex-col items-center justify-center">
+                        <span class="text-xs font-medium">JUN</span>
+                        <span class="text-sm font-bold">16</span>
+                      </div>
+                      <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                          <h3 class="font-bold text-gray-900">Island Hopping Tour</h3>
+                          <span class="bg-green-100 text-green-600 text-xs px-2 py-1 rounded-full">Activity</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mt-1">Ang Thong Marine Park, Koh Samui</p>
+                      </div>
+                      <div class="ml-4 flex items-center">
+                        <span class="text-gray-500 text-sm mr-3">09:00</span>
+                        <button class="text-gray-400 hover:text-red-500 mr-2">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="text-gray-400 hover:text-primary">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Item 3 -->
+                  <div class="itinerary-item bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+                    <div class="flex items-center">
+                      <div class="mr-3 bg-primary/10 text-primary rounded-lg w-12 h-12 flex flex-col items-center justify-center">
+                        <span class="text-xs font-medium">JUN</span>
+                        <span class="text-sm font-bold">16</span>
+                      </div>
+                      <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                          <h3 class="font-bold text-gray-900">Sunset Dinner</h3>
+                          <span class="bg-yellow-100 text-yellow-600 text-xs px-2 py-1 rounded-full">Restaurant</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mt-1">Seaside Grill, Chaweng Beach</p>
+                      </div>
+                      <div class="ml-4 flex items-center">
+                        <span class="text-gray-500 text-sm mr-3">18:30</span>
+                        <button class="text-gray-400 hover:text-red-500 mr-2">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="text-gray-400 hover:text-primary">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Item 4 -->
+                  <div class="itinerary-item bg-white border border-gray-200 rounded-lg shadow-sm p-4">
+                    <div class="flex items-center">
+                      <div class="mr-3 bg-primary/10 text-primary rounded-lg w-12 h-12 flex flex-col items-center justify-center">
+                        <span class="text-xs font-medium">JUN</span>
+                        <span class="text-sm font-bold">17</span>
+                      </div>
+                      <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                          <h3 class="font-bold text-gray-900">Jungle Trek</h3>
+                          <span class="bg-green-100 text-green-600 text-xs px-2 py-1 rounded-full">Activity</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mt-1">Na Muang Waterfall, Koh Samui</p>
+                      </div>
+                      <div class="ml-4 flex items-center">
+                        <span class="text-gray-500 text-sm mr-3">10:00</span>
+                        <button class="text-gray-400 hover:text-red-500 mr-2">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="text-gray-400 hover:text-primary">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Empty State (hidden when items exist) -->
+                  <div id="empty-itinerary" class="hidden text-center py-12 bg-gray-50 rounded-lg">
+                    <div class="mx-auto w-16 h-16 mb-4 text-gray-300">
+                      <i class="fas fa-map-marked-alt text-4xl"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-gray-900 mb-1">No stops yet</h3>
+                    <p class="text-gray-500">Add your first stop to begin building your itinerary.</p>
+                  </div>
+                </div>
+                
+                <!-- Save Options -->
+                <div class="mt-8 space-y-4">
+                  <div class="flex flex-col sm:flex-row gap-4">
+                    <button id="save-itinerary" class="flex-1 bg-primary hover:bg-secondary text-white font-bold py-3 px-6 rounded-lg shadow-md">
+                      <i class="fas fa-save mr-2"></i> Save to My Account
+                    </button>
+                    <button id="download-itinerary" class="flex-1 bg-white hover:bg-gray-50 text-primary border border-primary font-bold py-3 px-6 rounded-lg shadow-sm">
+                      <i class="fas fa-download mr-2"></i> Download for Offline
+                    </button>
+                  </div>
+                  <button id="share-itinerary" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-6 rounded-lg shadow-md">
+                    <i class="fas fa-share-alt mr-2"></i> Share Itinerary
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Recommendations Section -->
+              <div class="bg-light rounded-xl shadow-md p-6 mt-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Recommended for Your Trip</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <!-- Recommendation 1 -->
+                  <div class="bg-white rounded-lg p-4 flex gap-3">
+                    <div class="w-20 h-20 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2015/11/22/19/04/crowd-1056764_1280.jpg" alt="Night Market" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                      <h3 class="font-bold text-gray-900">Night Market Tour</h3>
+                      <p class="text-sm text-gray-600 mb-2">Experience local culture and cuisine at this vibrant market.</p>
+                      <button class="text-primary hover:text-secondary text-sm font-medium">
+                        Add to Itinerary
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <!-- Recommendation 2 -->
+                  <div class="bg-white rounded-lg p-4 flex gap-3">
+                    <div class="w-20 h-20 rounded-lg overflow-hidden">
+                      <img src="https://cdn.pixabay.com/photo/2018/08/14/13/23/ocean-3605547_1280.jpg" alt="Scuba Diving" class="w-full h-full object-cover">
+                    </div>
+                    <div>
+                      <h3 class="font-bold text-gray-900">Scuba Diving</h3>
+                      <p class="text-sm text-gray-600 mb-2">Explore the underwater world with professional instructors.</p>
+                      <button class="text-primary hover:text-secondary text-sm font-medium">
+                        Add to Itinerary
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="mt-4 flex justify-end">
+                  <button class="text-primary hover:text-secondary font-medium text-sm">View All Recommendations</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Emergency & Support Page -->
+    <section id="emergency" class="page-section">
+      <div class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Emergency & Support</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Quick access to emergency contacts, medical assistance, and 24/7 LocalXplore helpline.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column - Emergency Contacts -->
+            <div>
+              <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <div class="flex items-center mb-6">
+                  <div class="bg-red-100 p-2 rounded-lg mr-3">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                  </div>
+                  <h2 class="text-2xl font-bold text-gray-900">Emergency Contacts</h2>
+                </div>
+                
+                <div class="space-y-4">
+                  <!-- Emergency Button 1 -->
+                  <button class="emergency-button w-full bg-red-600 hover:bg-red-700 text-white rounded-lg p-4 flex items-center shadow-md">
+                    <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mr-3">
+                      <i class="fas fa-phone-alt text-xl"></i>
+                    </div>
+                    <div class="text-left">
+                      <div class="text-sm font-medium">Emergency Services</div>
+                      <div class="text-xl font-bold">911</div>
+                    </div>
+                    <i class="fas fa-chevron-right ml-auto"></i>
+                  </button>
+                  
+                  <!-- Emergency Button 2 -->
+                  <button class="emergency-button w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-4 flex items-center shadow-md">
+                    <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mr-3">
+                      <i class="fas fa-hospital text-xl"></i>
+                    </div>
+                    <div class="text-left">
+                      <div class="text-sm font-medium">Medical Assistance</div>
+                      <div class="text-xl font-bold">+1 (555) 123-4567</div>
+                    </div>
+                    <i class="fas fa-chevron-right ml-auto"></i>
+                  </button>
+                  
+                  <!-- Emergency Button 3 -->
+                  <button class="emergency-button w-full bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg p-4 flex items-center shadow-md">
+                    <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mr-3">
+                      <i class="fas fa-shield-alt text-xl"></i>
+                    </div>
+                    <div class="text-left">
+                      <div class="text-sm font-medium">Local Police</div>
+                      <div class="text-xl font-bold">+1 (555) 987-6543</div>
+                    </div>
+                    <i class="fas fa-chevron-right ml-auto"></i>
+                  </button>
+                  
+                  <!-- Emergency Button 4 -->
+                  <button class="emergency-button w-full bg-primary hover:bg-secondary text-white rounded-lg p-4 flex items-center shadow-md">
+                    <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mr-3">
+                      <i class="fas fa-headset text-xl"></i>
+                    </div>
+                    <div class="text-left">
+                      <div class="text-sm font-medium">LocalXplore 24/7 Helpline</div>
+                      <div class="text-xl font-bold">+1 (800) 555-0123</div>
+                    </div>
+                    <i class="fas fa-chevron-right ml-auto"></i>
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Offline Emergency Info -->
+              <div class="bg-light rounded-xl shadow-md p-6">
+                <div class="flex items-center mb-6">
+                  <div class="bg-primary/20 p-2 rounded-lg mr-3">
+                    <i class="fas fa-wifi-slash text-primary text-xl"></i>
+                  </div>
+                  <h2 class="text-2xl font-bold text-gray-900">Offline Emergency Info</h2>
+                </div>
+                
+                <div class="mb-4">
+                  <p class="text-gray-600 mb-3">Save this information for offline access in case of no internet connection:</p>
+                  <button class="w-full bg-white border border-primary text-primary hover:bg-primary/5 font-bold py-3 rounded-lg mb-3">
+                    <i class="fas fa-download mr-2"></i> Download Emergency Card
+                  </button>
+                  <button class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-3 rounded-lg">
+                    <i class="fas fa-print mr-2"></i> Print Emergency Info
+                  </button>
+                </div>
+                
+                <div class="border-t border-gray-200 pt-4">
+                  <h3 class="font-bold text-gray-900 mb-2">Important Note:</h3>
+                  <p class="text-sm text-gray-600">Emergency numbers may vary by location. LocalXplore automatically updates these contacts based on your current destination.</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Middle Column - Support & FAQ -->
+            <div class="lg:col-span-2">
+              <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Customer Support</h2>
+                
+                <!-- Support Options -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                  <!-- Support Option 1 -->
+                  <div class="border border-gray-200 rounded-lg p-5 hover:border-primary transition-colors">
+                    <div class="flex items-center mb-3">
+                      <div class="bg-primary/10 p-2 rounded-lg mr-3">
+                        <i class="fas fa-comments text-primary text-xl"></i>
+                      </div>
+                      <h3 class="text-lg font-bold text-gray-900">Live Chat</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">Chat with our customer support team instantly for quick assistance.</p>
+                    <button class="w-full bg-primary hover:bg-secondary text-white font-medium py-2 rounded-lg">
+                      Start Chat
+                    </button>
+                  </div>
+                  
+                  <!-- Support Option 2 -->
+                  <div class="border border-gray-200 rounded-lg p-5 hover:border-primary transition-colors">
+                    <div class="flex items-center mb-3">
+                      <div class="bg-primary/10 p-2 rounded-lg mr-3">
+                        <i class="fas fa-envelope text-primary text-xl"></i>
+                      </div>
+                      <h3 class="text-lg font-bold text-gray-900">Email Support</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">Send us an email and we'll get back to you within 24 hours.</p>
+                    <button class="w-full bg-primary hover:bg-secondary text-white font-medium py-2 rounded-lg">
+                      Send Email
+                    </button>
+                  </div>
+                </div>
+                
+                <!-- FAQ Section -->
+                <div>
+                  <h3 class="text-xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h3>
+                  
+                  <div class="space-y-3">
+                    <!-- FAQ Item 1 -->
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                      <button class="w-full text-left p-4 flex justify-between items-center">
+                        <span class="font-medium">What should I do if I lose my passport while traveling?</span>
+                        <i class="fas fa-chevron-down text-gray-500"></i>
+                      </button>
+                      <div class="p-4 bg-gray-50 border-t border-gray-200">
+                        <p class="text-gray-600">Contact your country's embassy or consulate immediately. They can help you get a temporary passport or emergency travel document. Also report it to local police and get a copy of the police report for insurance claims.</p>
+                      </div>
+                    </div>
+                    
+                    <!-- FAQ Item 2 -->
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                      <button class="w-full text-left p-4 flex justify-between items-center">
+                        <span class="font-medium">How do I get medical help in a foreign country?</span>
+                        <i class="fas fa-chevron-down text-gray-500"></i>
+                      </button>
+                      <div class="p-4 bg-gray-50 border-t border-gray-200 hidden">
+                        <p class="text-gray-600">Use the LocalXplore app to find nearby medical facilities. For emergencies, call the local emergency number or our 24/7 helpline. Make sure you have travel insurance that covers medical expenses abroad.</p>
+                      </div>
+                    </div>
+                    
+                    <!-- FAQ Item 3 -->
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                      <button class="w-full text-left p-4 flex justify-between items-center">
+                        <span class="font-medium">What if my flight is canceled or significantly delayed?</span>
+                        <i class="fas fa-chevron-down text-gray-500"></i>
+                      </button>
+                      <div class="p-4 bg-gray-50 border-t border-gray-200 hidden">
+                        <p class="text-gray-600">Contact your airline immediately for rebooking options. You may be entitled to compensation depending on the circumstances. Use our 24/7 helpline for assistance with modifying your itinerary accordingly.</p>
+                      </div>
+                    </div>
+                    
+                    <!-- FAQ Item 4 -->
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                      <button class="w-full text-left p-4 flex justify-between items-center">
+                        <span class="font-medium">How can I stay safe in an unfamiliar destination?</span>
+                        <i class="fas fa-chevron-down text-gray-500"></i>
+                      </button>
+                      <div class="p-4 bg-gray-50 border-t border-gray-200 hidden">
+                        <p class="text-gray-600">Research your destination before traveling, stay aware of your surroundings, keep valuables secure, and share your itinerary with someone you trust. Use the Safety feature in the LocalXplore app to get real-time safety alerts.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Medical Facilities Nearby -->
+              <div class="bg-white rounded-xl shadow-md p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Medical Facilities Nearby</h2>
+                
+                <div class="space-y-4">
+                  <!-- Medical Facility 1 -->
+                  <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+                    <div class="flex justify-between">
+                      <div>
+                        <h3 class="font-bold text-gray-900">City General Hospital</h3>
+                        <p class="text-gray-600 text-sm mb-2">2.3 km away • Open 24 hours</p>
+                        <div class="flex items-center text-sm text-gray-600">
+                          <i class="fas fa-map-marker-alt mr-1 text-blue-600"></i>
+                          <span>123 Medical Dr, City Center</span>
+                        </div>
+                      </div>
+                      <div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-3">
+                          <i class="fas fa-phone-alt"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Medical Facility 2 -->
+                  <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+                    <div class="flex justify-between">
+                      <div>
+                        <h3 class="font-bold text-gray-900">Beachside Medical Clinic</h3>
+                        <p class="text-gray-600 text-sm mb-2">1.5 km away • 8:00 AM - 8:00 PM</p>
+                        <div class="flex items-center text-sm text-gray-600">
+                          <i class="fas fa-map-marker-alt mr-1 text-blue-600"></i>
+                          <span>45 Coastal Road, Beach District</span>
+                        </div>
+                      </div>
+                      <div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-3">
+                          <i class="fas fa-phone-alt"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Medical Facility 3 -->
+                  <div class="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+                    <div class="flex justify-between">
+                      <div>
+                        <h3 class="font-bold text-gray-900">Tourist Medical Center</h3>
+                        <p class="text-gray-600 text-sm mb-2">3.7 km away • 9:00 AM - 6:00 PM</p>
+                        <div class="flex items-center text-sm text-gray-600">
+                          <i class="fas fa-map-marker-alt mr-1 text-blue-600"></i>
+                          <span>78 Traveler's Avenue, Downtown</span>
+                        </div>
+                      </div>
+                      <div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white rounded-lg p-3">
+                          <i class="fas fa-phone-alt"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="mt-4 flex justify-end">
+                  <button class="text-primary hover:text-secondary font-medium text-sm">
+                    View All Medical Facilities <i class="fas fa-chevron-right ml-1"></i>
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Safety Tips -->
+              <div class="bg-light rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Travel Safety Tips</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <!-- Tip 1 -->
+                  <div class="bg-white rounded-lg p-4">
+                    <div class="flex items-center mb-3">
+                      <div class="bg-primary/10 p-2 rounded-full mr-2">
+                        <i class="fas fa-shield-alt text-primary"></i>
+                      </div>
+                      <h3 class="font-bold text-gray-900">Personal Safety</h3>
+                    </div>
+                    <ul class="text-sm text-gray-600 space-y-2 pl-6 list-disc">
+                      <li>Keep copies of important documents separate from originals</li>
+                      <li>Register with your embassy when visiting high-risk areas</li>
+                      <li>Share your itinerary with trusted contacts</li>
+                      <li>Be aware of common scams in your destination</li>
+                    </ul>
+                  </div>
+                  
+                  <!-- Tip 2 -->
+                  <div class="bg-white rounded-lg p-4">
+                    <div class="flex items-center mb-3">
+                      <div class="bg-primary/10 p-2 rounded-full mr-2">
+                        <i class="fas fa-first-aid text-primary"></i>
+                      </div>
+                      <h3 class="font-bold text-gray-900">Health Precautions</h3>
+                    </div>
+                    <ul class="text-sm text-gray-600 space-y-2 pl-6 list-disc">
+                      <li>Carry a basic first aid kit when exploring</li>
+                      <li>Check required vaccinations before traveling</li>
+                      <li>Drink bottled water in areas with unsafe tap water</li>
+                      <li>Be cautious with street food in unfamiliar areas</li>
+                    </ul>
+                  </div>
+                  
+                  <!-- Tip 3 -->
+                  <div class="bg-white rounded-lg p-4">
+                    <div class="flex items-center mb-3">
+                      <div class="bg-primary/10 p-2 rounded-full mr-2">
+                        <i class="fas fa-map-marked-alt text-primary"></i>
+                      </div>
+                      <h3 class="font-bold text-gray-900">Navigation Safety</h3>
+                    </div>
+                    <ul class="text-sm text-gray-600 space-y-2 pl-6 list-disc">
+                      <li>Download offline maps before exploring remote areas</li>
+                      <li>Inform someone of your route when hiking or trekking</li>
+                      <li>Carry a portable charger for your mobile devices</li>
+                      <li>Learn a few basic phrases in the local language</li>
+                    </ul>
+                  </div>
+                  
+                  <!-- Tip 4 -->
+                  <div class="bg-white rounded-lg p-4">
+                    <div class="flex items-center mb-3">
+                      <div class="bg-primary/10 p-2 rounded-full mr-2">
+                        <i class="fas fa-hand-holding-usd text-primary"></i>
+                      </div>
+                      <h3 class="font-bold text-gray-900">Financial Safety</h3>
+                    </div>
+                    <ul class="text-sm text-gray-600 space-y-2 pl-6 list-disc">
+                      <li>Notify your bank of your travel plans beforehand</li>
+                      <li>Carry multiple payment methods (cash, cards)</li>
+                      <li>Use ATMs in secure locations like banks</li>
+                      <li>Keep emergency funds separate from your daily spending</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Terms & Conditions Page -->
+    <section id="terms" class="page-section">
+      <div class="py-16">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Terms & Conditions</h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">Please read these terms carefully before using LocalXplore's services.</p>
+          </div>
+          
+          <div class="bg-white rounded-xl shadow-md p-8">
+            <!-- Legal content scrollable area -->
+            <div class="h-96 overflow-y-auto border border-gray-200 rounded-lg p-6 mb-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-4">1. Introduction</h2>
+              <p class="text-gray-600 mb-4">Welcome to LocalXplore ("we," "our," or "us"). By accessing or using our website, mobile application, or any of our services, you agree to be bound by these Terms and Conditions. If you do not agree with these terms, please do not use our services.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">2. Use of Services</h2>
+              <p class="text-gray-600 mb-4">Our services are designed to help users explore, discover, and connect with destinations. You agree to use our services only for lawful purposes and in accordance with these Terms. You are responsible for maintaining the confidentiality of your account information and for all activities that occur under your account.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">3. User Content</h2>
+              <p class="text-gray-600 mb-4">By submitting content to our platform, including reviews, photos, or comments, you grant us a non-exclusive, worldwide, royalty-free license to use, reproduce, modify, publish, and distribute such content for the purpose of providing and promoting our services.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">4. Third-Party Services</h2>
+              <p class="text-gray-600 mb-4">LocalXplore may integrate with or provide access to third-party services, such as accommodations, transportation, or activities. While we strive to work with reputable partners, <strong>LocalXplore is not liable for any damages, losses, or dissatisfaction resulting from these third-party services</strong>. Users engage with these services at their own risk.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">5. Support and Assistance</h2>
+              <p class="text-gray-600 mb-4">Despite the limitation of liability for third-party services, <strong>LocalXplore is committed to providing support to our users</strong>. You can always contact our support team for assistance with any issues related to your travel experience, and we will make reasonable efforts to help resolve problems with our partners or service providers.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">6. Privacy</h2>
+              <p class="text-gray-600 mb-4">Your privacy is important to us. Please refer to our Privacy Policy for information on how we collect, use, and disclose your personal information.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">7. Limitation of Liability</h2>
+              <p class="text-gray-600 mb-4">To the maximum extent permitted by law, LocalXplore and its affiliates shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, or any loss of data, use, goodwill, or other intangible losses resulting from:</p>
+              <ul class="list-disc pl-5 space-y-2 text-gray-600 mb-4">
+                <li>Your use or inability to use our services</li>
+                <li>Any unauthorized access to or use of our servers and/or any personal information stored therein</li>
+                <li>Any interruption or cessation of transmission to or from our services</li>
+                <li>Any bugs, viruses, trojan horses, or the like that may be transmitted to or through our services</li>
+              </ul>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">8. Changes to Terms</h2>
+              <p class="text-gray-600 mb-4">We may modify these Terms at any time by posting the revised terms on our platform. Your continued use of our services after such changes constitutes your acceptance of the new Terms.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">9. Governing Law</h2>
+              <p class="text-gray-600 mb-4">These Terms shall be governed by and construed in accordance with the laws of [Jurisdiction], without regard to its conflict of law provisions.</p>
+              
+              <h2 class="text-xl font-bold text-gray-900 mb-4 mt-6">10. Contact Information</h2>
+              <p class="text-gray-600 mb-4">If you have any questions about these Terms, please contact us at legal@localxplore.com or through our 24/7 support line.</p>
+              
+              <p class="text-gray-600 mt-6">Last Updated: May 15, 2025</p>
+            </div>
+            
+            <!-- Agreement Section -->
+            <div class="flex items-start mb-6">
+              <input id="terms-agree" type="checkbox" class="mt-1 h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+              <label for="terms-agree" class="ml-3 text-gray-700">
+                I have read and agree to the Terms & Conditions, including the provisions regarding liability limitations and support services.
+              </label>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row gap-4">
+              <button id="agree-button" class="flex-1 bg-primary hover:bg-secondary text-white font-bold py-3 px-6 rounded-lg shadow-md opacity-50 cursor-not-allowed">
+                Agree & Continue
+              </button>
+              <button class="flex-1 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-bold py-3 px-6 rounded-lg">
+                Download PDF Version
+              </button>
+            </div>
+          </div>
+          
+          <div class="mt-8 bg-light rounded-xl p-6 text-center">
+            <h2 class="text-xl font-bold text-gray-900 mb-3">Have Questions About Our Terms?</h2>
+            <p class="text-gray-600 mb-4">Our support team is here to help clarify any points in our terms and conditions.</p>
+            <button class="bg-white hover:bg-gray-50 text-primary border border-primary font-bold py-2 px-6 rounded-lg shadow-sm">
+              Contact Support
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <!-- Fixed Bottom Toolbar -->
+  <div class="fixed bottom-0 left-0 w-full bg-white shadow-lg border-t border-gray-200 z-40 py-2 px-4">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+      <!-- Left Side - Challenges & Rewards -->
+      <button id="challenges-button" class="flex items-center text-gray-700 hover:text-primary">
+        <div class="bg-primary/10 w-8 h-8 rounded-full flex items-center justify-center mr-2">
+          <i class="fas fa-medal text-primary"></i>
+        </div>
+        <span class="hidden sm:inline font-medium">Challenges & Rewards</span>
+      </button>
+      
+      <!-- Middle - App Version -->
+      <div class="text-xs text-gray-500">LocalXplore v1.0</div>
+      
+      <!-- Right Side - Language Selector -->
+      <div class="relative">
+        <button id="language-selector" class="flex items-center text-gray-700 hover:text-primary">
+          <div class="bg-primary/10 w-8 h-8 rounded-full flex items-center justify-center mr-2">
+            <i class="fas fa-globe text-primary"></i>
+          </div>
+          <span class="hidden sm:inline font-medium">English</span>
+          <i class="fas fa-chevron-down ml-1"></i>
+        </button>
+        
+        <!-- Language Dropdown (hidden by default) -->
+        <div id="language-dropdown" class="absolute right-0 bottom-full mb-2 bg-white rounded-lg shadow-lg border border-gray-200 py-2 w-40 hidden">
+          <div class="lang-option py-2 px-4 hover:bg-light cursor-pointer flex items-center">
+            <span class="mr-2">🇺🇸</span> English
+          </div>
+          <div class="lang-option py-2 px-4 hover:bg-light cursor-pointer flex items-center">
+            <span class="mr-2">🇪🇸</span> Español
+          </div>
+          <div class="lang-option py-2 px-4 hover:bg-light cursor-pointer flex items-center">
+            <span class="mr-2">🇫🇷</span> Français
+          </div>
+          <div class="lang-option py-2 px-4 hover:bg-light cursor-pointer flex items-center">
+            <span class="mr-2">🇩🇪</span> Deutsch
+          </div>
+          <div class="lang-option py-2 px-4 hover:bg-light cursor-pointer flex items-center">
+            <span class="mr-2">🇯🇵</span> 日本語
+          </div>
+          <div class="lang-option py-2 px-4 hover:bg-light cursor-pointer flex items-center">
+            <span class="mr-2">🇨🇳</span> 中文
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Modals and Popups -->
+  
+  <!-- Challenges Modal (hidden by default) -->
+  <div id="challenges-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">Challenges & Rewards</h2>
+          <button id="close-challenges" class="text-gray-400 hover:text-gray-600">
+            <i class="fas fa-times text-xl"></i>
+          </button>
+        </div>
+        
+        <div class="space-y-6">
+          <!-- Progress Overview -->
+          <div class="bg-light rounded-lg p-4">
+            <h3 class="font-bold text-gray-900 mb-2">Your Progress</h3>
+            <div class="flex items-center">
+              <div class="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
+                <i class="fas fa-trophy text-primary text-lg"></i>
+              </div>
+              <div class="ml-4">
+                <div class="font-bold text-gray-900">Explorer Level: Silver</div>
+                <div class="text-sm text-gray-600">8 badges earned • 3 challenges completed</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Current Challenges -->
+          <div>
+            <h3 class="font-bold text-gray-900 mb-3">Current Challenges</h3>
+            
+            <!-- Challenge 1 -->
+            <div class="border border-gray-200 rounded-lg p-4 mb-3">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-bold text-gray-900">Beach Explorer</h4>
+                <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded-full">In Progress</span>
+              </div>
+              <p class="text-sm text-gray-600 mb-3">Visit 5 different beaches on your trip.</p>
+              <div class="w-full bg-gray-200 rounded-full h-2.5 mb-1">
+                <div class="bg-primary h-2.5 rounded-full" style="width: 60%"></div>
+              </div>
+              <div class="text-xs text-gray-500 flex justify-between">
+                <span>3/5 completed</span>
+                <span>Reward: Beach Master Badge</span>
+              </div>
+            </div>
+            
+            <!-- Challenge 2 -->
+            <div class="border border-gray-200 rounded-lg p-4 mb-3">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-bold text-gray-900">Local Cuisine</h4>
+                <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded-full">In Progress</span>
+              </div>
+              <p class="text-sm text-gray-600 mb-3">Try 10 different local dishes during your travels.</p>
+              <div class="w-full bg-gray-200 rounded-full h-2.5 mb-1">
+                <div class="bg-primary h-2.5 rounded-full" style="width: 40%"></div>
+              </div>
+              <div class="text-xs text-gray-500 flex justify-between">
+                <span>4/10 completed</span>
+                <span>Reward: Food Connoisseur Badge</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Earned Badges -->
+          <div>
+            <h3 class="font-bold text-gray-900 mb-3">Your Badges</h3>
+            <div class="grid grid-cols-3 gap-3">
+              <!-- Badge 1 -->
+              <div class="badge flex flex-col items-center">
+                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-1">
+                  <i class="fas fa-mountain text-primary text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-700 text-center">Hiker</span>
+              </div>
+              
+              <!-- Badge 2 -->
+              <div class="badge flex flex-col items-center">
+                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-1">
+                  <i class="fas fa-landmark text-primary text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-700 text-center">Culture Buff</span>
+              </div>
+              
+              <!-- Badge 3 -->
+              <div class="badge flex flex-col items-center">
+                <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-1">
+                  <i class="fas fa-camera text-primary text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-700 text-center">Photographer</span>
+              </div>
+              
+              <!-- Badge 4 -->
+              <div class="badge flex flex-col items-center">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-1">
+                  <i class="fas fa-fish text-gray-400 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-400 text-center">Marine Explorer</span>
+              </div>
+              
+              <!-- Badge 5 -->
+              <div class="badge flex flex-col items-center">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-1">
+                  <i class="fas fa-utensils text-gray-400 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-400 text-center">Foodie</span>
+              </div>
+              
+              <!-- Badge 6 -->
+              <div class="badge flex flex-col items-center">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-1">
+                  <i class="fas fa-map-marked-alt text-gray-400 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-400 text-center">Navigator</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="mt-6 border-t border-gray-200 pt-6">
+          <button class="w-full bg-primary hover:bg-secondary text-white font-bold py-2 rounded-lg">
+            Find New Challenges
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Feedback Toast (hidden by default) -->
+  <div id="feedback-toast" class="feedback-toast">
+    <div class="flex items-center">
+      <i class="fas fa-check-circle mr-2"></i>
+      <span id="toast-message">Action completed successfully!</span>
+    </div>
+  </div>
+
+  <script id="app-script">
+    document.addEventListener('DOMContentLoaded', function() {
+      // Navigation functionality
+      const navLinks = document.querySelectorAll('[data-section]');
+      const sections = document.querySelectorAll('.page-section');
+      
+      navLinks.forEach(link => {
+        link.addEventListener('click', function() {
+          const targetSection = this.getAttribute('data-section');
+          
+          // Update active nav link
+          document.querySelectorAll('.nav-link').forEach(el => {
+            el.classList.remove('active');
+          });
+          document.querySelectorAll(`.nav-link[data-section="${targetSection}"]`).forEach(el => {
+            el.classList.add('active');
+          });
+          
+          // Show selected section, hide others
+          sections.forEach(section => {
+            section.classList.remove('active-section');
+          });
+          document.getElementById(targetSection).classList.add('active-section');
+          
+          // Close mobile menu if open
+          if (document.getElementById('mobile-menu').classList.contains('block')) {
+            document.getElementById('mobile-menu').classList.replace('block', 'hidden');
+          }
+          
+          // Scroll to top
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      
+      // Mobile menu toggle
+      const mobileMenuButton = document.getElementById('mobile-menu-button');
+      const mobileMenu = document.getElementById('mobile-menu');
+      
+      mobileMenuButton.addEventListener('click', function() {
+        if (mobileMenu.classList.contains('hidden')) {
+          mobileMenu.classList.replace('hidden', 'block');
+        } else {
+          mobileMenu.classList.replace('block', 'hidden');
+        }
+      });
+      
+      // Initialize map for Local Explore page
+      if (mapboxgl) {
+        mapboxgl.accessToken = 'pk.eyJ1IjoibG9jYWx4cGxvcmUiLCJhIjoiY2xoZnoyM3ozMDM3bTNkcGFqeXUycHkydyJ9.dummy-token';
+        
+        const map = new mapboxgl.Map({
+          container: 'map',
+          style: 'mapbox://styles/mapbox/streets-v12',
+          center: [-74.5, 40], // Default location
+          zoom: 12
+        });
+        
+        // Add navigation controls
+        map.addControl(new mapboxgl.NavigationControl());
+        
+        // Add some example markers
+        const places = [
+          { lng: -74.48, lat: 40.02, name: 'Ocean View Restaurant', type: 'restaurant' },
+          { lng: -74.51, lat: 40.01, name: 'Modern Art Museum', type: 'attraction' },
+          { lng: -74.49, lat: 39.98, name: 'Secret Garden Café', type: 'hidden-gem' },
+          { lng: -74.52, lat: 40.03, name: 'Riverside Park', type: 'park' },
+          { lng: -74.50, lat: 40.02, name: 'Historic Clock Tower', type: 'attraction' }
+        ];
+        
+        places.forEach(place => {
+          // Create custom marker element
+          const el = document.createElement('div');
+          
+          // Style based on place type
+          if (place.type === 'restaurant') {
+            el.innerHTML = '<i class="fas fa-utensils text-white"></i>';
+            el.className = 'bg-red-500 rounded-full w-6 h-6 flex items-center justify-center';
+          } else if (place.type === 'hidden-gem') {
+            el.innerHTML = '<i class="fas fa-gem text-white"></i>';
+            el.className = 'bg-purple-500 rounded-full w-6 h-6 flex items-center justify-center';
+          } else if (place.type === 'park') {
+            el.innerHTML = '<i class="fas fa-tree text-white"></i>';
+            el.className = 'bg-green-500 rounded-full w-6 h-6 flex items-center justify-center';
+          } else {
+            el.innerHTML = '<i class="fas fa-landmark text-white"></i>';
+            el.className = 'bg-blue-500 rounded-full w-6 h-6 flex items-center justify-center';
+          }
+          
+          // Add marker to map
+          new mapboxgl.Marker(el)
+            .setLngLat([place.lng, place.lat])
+            .setPopup(new mapboxgl.Popup({ offset: 25 })
+              .setHTML(`<h3 class="font-bold">${place.name}</h3><p class="text-sm">${place.type}</p>`))
+            .addTo(map);
+        });
+      }
+      
+      // Initialize sortable for itinerary items
+      const itineraryList = document.getElementById('itinerary-list');
+      if (itineraryList && Sortable) {
+        new Sortable(itineraryList, {
+          animation: 150,
+          ghostClass: 'bg-gray-100',
+          handle: '.itinerary-item',
+          onEnd: function() {
+            showToast('Itinerary order updated');
+          }
+        });
+      }
+      
+      // Add stop to itinerary
+      const addStopButton = document.getElementById('add-stop-button');
+      if (addStopButton) {
+        addStopButton.addEventListener('click', function() {
+          const title = document.getElementById('stop-title').value;
+          const location = document.getElementById('stop-location').value;
+          const date = document.getElementById('stop-date').value;
+          const time = document.getElementById('stop-time').value;
+          const type = document.getElementById('stop-type').value;
+          
+          if (!title || !location || !date) {
+            showToast('Please fill in required fields', true);
+            return;
+          }
+          
+          // In a real app, we would save this data via API
+          // For now, we'll just show a success message
+          showToast('Stop added to itinerary');
+          
+          // Clear form fields
+          document.getElementById('stop-title').value = '';
+          document.getElementById('stop-location').value = '';
+          document.getElementById('stop-notes').value = '';
+        });
+      }
+      
+      // Save itinerary
+      const saveItineraryButton = document.getElementById('save-itinerary');
+      if (saveItineraryButton) {
+        saveItineraryButton.addEventListener('click', function() {
+          // In a real app, this would save to localStorage and/or API
+          showToast('Itinerary saved successfully');
+        });
+      }
+      
+      // Download itinerary
+      const downloadItineraryButton = document.getElementById('download-itinerary');
+      if (downloadItineraryButton) {
+        downloadItineraryButton.addEventListener('click', function() {
+          showToast('Itinerary downloaded for offline use');
+        });
+      }
+      
+      // Terms & Conditions checkbox
+      const termsCheckbox = document.getElementById('terms-agree');
+      const agreeButton = document.getElementById('agree-button');
+      
+      if (termsCheckbox && agreeButton) {
+        termsCheckbox.addEventListener('change', function() {
+          if (this.checked) {
+            agreeButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            agreeButton.disabled = false;
+          } else {
+            agreeButton.classList.add('opacity-50', 'cursor-not-allowed');
+            agreeButton.disabled = true;
+          }
+        });
+        
+        agreeButton.addEventListener('click', function() {
+          if (!termsCheckbox.checked) return;
+          
+          showToast('Terms accepted, welcome to LocalXplore!');
+          // In a real app, this would save user agreement
+        });
+      }
+      
+      // Challenges & Rewards modal
+      const challengesButton = document.getElementById('challenges-button');
+      const challengesModal = document.getElementById('challenges-modal');
+      const closeChalllengesButton = document.getElementById('close-challenges');
+      
+      if (challengesButton && challengesModal && closeChalllengesButton) {
+        challengesButton.addEventListener('click', function() {
+          challengesModal.classList.remove('hidden');
+        });
+        
+        closeChalllengesButton.addEventListener('click', function() {
+          challengesModal.classList.add('hidden');
+        });
+        
+        // Close modal when clicking outside
+        challengesModal.addEventListener('click', function(event) {
+          if (event.target === challengesModal) {
+            challengesModal.classList.add('hidden');
+          }
+        });
+      }
+      
+      // Language selector dropdown
+      const languageSelector = document.getElementById('language-selector');
+      const languageDropdown = document.getElementById('language-dropdown');
+      
+      if (languageSelector && languageDropdown) {
+        languageSelector.addEventListener('click', function() {
+          languageDropdown.classList.toggle('hidden');
+        });
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+          if (!languageSelector.contains(event.target) && !languageDropdown.contains(event.target)) {
+            languageDropdown.classList.add('hidden');
+          }
+        });
+        
+        // Language options
+        const languageOptions = document.querySelectorAll('.lang-option');
+        languageOptions.forEach(option => {
+          option.addEventListener('click', function() {
+            // In a real app, this would change the language
+            showToast('Language changed to ' + this.textContent.trim());
+            languageDropdown.classList.add('hidden');
+          });
+        });
+      }
+      
+      // Toast notification function
+      function showToast(message, isError = false) {
+        const toast = document.getElementById('feedback-toast');
+        const toastMessage = document.getElementById('toast-message');
+        
+        if (toast && toastMessage) {
+          toast.className = 'feedback-toast';
+          if (isError) {
+            toast.classList.add('bg-red-500');
+            toastMessage.innerHTML = '<i class="fas fa
